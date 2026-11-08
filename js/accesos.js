@@ -51,12 +51,12 @@ const Accesos = {
             const m = p.miembro;
             return `<tr class="${m.activo ? '' : 'inactivo'}">
                 <td><div class="who"><b>${esc(p.nombre || '—')}</b>${yo ? ' <span class="tag">tú</span>' : ''}<small>${esc(p.email)}</small></div></td>
-                <td><select data-rol="${esc(p.id)}" aria-label="Rol de ${esc(p.nombre || p.email)}"${yo ? ' disabled title="No puedes cambiar tu propio rol"' : ''}>
+                <td data-label="Rol"><select data-rol="${esc(p.id)}" aria-label="Rol de ${esc(p.nombre || p.email)}"${yo ? ' disabled title="No puedes cambiar tu propio rol"' : ''}>
                     <option value="personal"${m.rol === 'personal' ? ' selected' : ''}>Personal</option>
                     <option value="admin"${m.rol === 'admin' ? ' selected' : ''}>Administrador</option>
                 </select></td>
-                <td><input type="checkbox" data-activo="${esc(p.id)}"${m.activo ? ' checked' : ''}${yo ? ' disabled title="No puedes desactivarte"' : ''} aria-label="Activo"></td>
-                ${Estado.apps.map(a => `<td>${this.selectRol(a.slug, p.id, p.accesos.get(a.slug))}</td>`).join('')}
+                <td data-label="Activo"><input type="checkbox" data-activo="${esc(p.id)}"${m.activo ? ' checked' : ''}${yo ? ' disabled title="No puedes desactivarte"' : ''} aria-label="Activo"></td>
+                ${Estado.apps.map(a => `<td data-label="${esc(a.name)}">${this.selectRol(a.slug, p.id, p.accesos.get(a.slug))}</td>`).join('')}
             </tr>`;
         }).join('');
     },
