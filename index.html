@@ -3,87 +3,173 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>IEPROES · Apps</title>
     <meta name="description" content="Apps del personal de IEPROES, Centro Regional San Miguel.">
     <meta name="robots" content="noindex">
     <link rel="icon" href="flor.svg" type="image/svg+xml">
+    <script>
+        // Tema según el sistema, antes de pintar para que no parpadee
+        (function () {
+            var m = matchMedia('(prefers-color-scheme: dark)');
+            var poner = function () { document.documentElement.dataset.theme = m.matches ? 'dark' : 'light'; };
+            poner();
+            if (m.addEventListener) m.addEventListener('change', poner);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
-<body>
-    <header class="hero">
-        <nav class="topnav">
-            <span class="wordmark"><img src="flor.svg" alt="" class="flor"> IEPROES</span>
-            <div class="session" id="session" hidden>
-                <span class="session-user"><i class="fas fa-user-circle"></i> <span id="sessionName"></span></span>
-                <button type="button" class="link-btn" id="signOutBtn">Cerrar sesión</button>
-            </div>
-        </nav>
-        <div class="hero-body">
-            <h1>Apps IEPROES</h1>
-            <p class="tagline">Herramientas del personal del Centro Regional San Miguel. Una sola cuenta para todas.</p>
+<body data-estado="cargando">
+    <div class="cielo" aria-hidden="true"><span class="mancha m1"></span><span class="mancha m2"></span><span class="mancha m3"></span></div>
+
+    <!-- ============ SIN SESIÓN (y nueva contraseña) ============ -->
+    <main class="portada solo-fuera">
+        <svg class="pulso" viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true">
+            <path class="base"/><path class="luz" pathLength="1000"/><path class="luz dos" pathLength="1000"/>
+        </svg>
+        <div class="portada-int">
+            <span class="flor sello" aria-hidden="true"></span>
+            <span class="palabra">IEPROES</span>
+            <h1>El espacio de trabajo del personal.</h1>
+            <p>Centro Regional San Miguel. Una cuenta para el registro, las constancias y las fichas.</p>
+
+            <section class="vidrio acceso" id="authPanel">
+                <form id="loginForm">
+                    <div class="campo"><i class="fas fa-envelope"></i><input type="email" id="loginEmail" placeholder="Correo" aria-label="Correo" autocomplete="username" required></div>
+                    <div class="campo"><i class="fas fa-lock"></i><input type="password" id="loginPassword" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required></div>
+                    <button class="btn" type="submit" id="loginBtn">Entrar</button>
+                    <button class="enlace" type="button" id="forgotBtn">¿Olvidaste tu contraseña?</button>
+                    <p class="msg" id="loginMsg" role="status"></p>
+                </form>
+                <form id="passwordForm" hidden>
+                    <h2 class="acceso-tit">Elige una contraseña nueva</h2>
+                    <div class="campo"><i class="fas fa-lock"></i><input type="password" id="newPassword" placeholder="Nueva contraseña" aria-label="Nueva contraseña" autocomplete="new-password" minlength="8" required></div>
+                    <div class="campo"><i class="fas fa-lock"></i><input type="password" id="newPassword2" placeholder="Repítela" aria-label="Repite la contraseña" autocomplete="new-password" minlength="8" required></div>
+                    <button class="btn" type="submit" id="passwordBtn">Guardar contraseña</button>
+                    <p class="msg" id="passwordMsg" role="status"></p>
+                </form>
+            </section>
+
+            <nav class="apps-fuera" id="appsFuera" aria-label="Apps de IEPROES"></nav>
+            <span class="pie">Solo para el personal de IEPROES</span>
         </div>
-    </header>
-
-    <main class="container">
-        <!-- Acceso: iniciar sesión / crear contraseña -->
-        <section class="panel" id="authPanel" hidden>
-            <form id="loginForm" class="auth-form" hidden>
-                <h2>Iniciar sesión</h2>
-                <p class="hint">Solo para el personal de IEPROES.</p>
-                <label>Correo <input type="email" id="loginEmail" autocomplete="username" required></label>
-                <label>Contraseña <input type="password" id="loginPassword" autocomplete="current-password" required></label>
-                <div class="row">
-                    <button type="submit" class="btn primary" id="loginBtn">Entrar</button>
-                    <button type="button" class="btn ghost" id="forgotBtn">¿Olvidaste tu contraseña?</button>
-                </div>
-                <p class="msg" id="loginMsg" role="status"></p>
-            </form>
-            <form id="passwordForm" class="auth-form" hidden>
-                <h2>Elige una contraseña nueva</h2>
-                <p class="hint">Escribe tu nueva contraseña para volver a entrar.</p>
-                <label>Nueva contraseña <input type="password" id="newPassword" autocomplete="new-password" minlength="8" required></label>
-                <label>Repítela <input type="password" id="newPassword2" autocomplete="new-password" minlength="8" required></label>
-                <div class="row"><button type="submit" class="btn primary" id="passwordBtn">Guardar contraseña</button></div>
-                <p class="msg" id="passwordMsg" role="status"></p>
-            </form>
-        </section>
-
-        <div class="section-head">
-            <h2>Apps</h2>
-            <p class="section-hint" id="sectionHint">Entra a cualquier app con tu cuenta de IEPROES.</p>
-        </div>
-        <div class="apps-grid" id="appsGrid" aria-busy="true">
-            <div class="app-card skeleton"></div>
-            <div class="app-card skeleton"></div>
-            <div class="app-card skeleton"></div>
-        </div>
-
-        <!-- Solo administradores -->
-        <section class="panel" id="adminPanel" hidden>
-            <div class="panel-head">
-                <h2><i class="fas fa-user-shield"></i> Accesos</h2>
-                <p class="hint">Quién es parte del personal y a qué apps entra. Los cambios se guardan al instante.</p>
-            </div>
-
-            <div class="table-wrap">
-                <table class="people">
-                    <thead id="peopleHead"></thead>
-                    <tbody id="peopleBody"></tbody>
-                </table>
-            </div>
-        </section>
     </main>
 
-    <div class="toast" id="toast" role="status" hidden></div>
+    <!-- ============ CON SESIÓN ============ -->
+    <div class="solo-dentro">
+        <header class="barra vidrio">
+            <span class="marca"><span class="flor" aria-hidden="true"></span><span class="texto">IEPROES</span></span>
+            <nav class="pestanas" role="tablist" aria-label="Secciones">
+                <button role="tab" id="tab-inicio" aria-controls="vista-inicio" aria-selected="true" data-tab="inicio"><i class="fas fa-house"></i>Inicio</button>
+                <button role="tab" id="tab-apps" aria-controls="vista-apps" aria-selected="false" data-tab="apps"><i class="fas fa-grip"></i>Apps</button>
+                <button role="tab" id="tab-accesos" aria-controls="vista-accesos" aria-selected="false" data-tab="accesos" hidden><i class="fas fa-user-shield"></i>Accesos</button>
+            </nav>
+            <button type="button" class="buscar-mini" data-abrir-buscador aria-label="Buscar (Ctrl K)">
+                <i class="fas fa-magnifying-glass"></i><span>Buscar</span><kbd>Ctrl K</kbd>
+            </button>
+            <div class="perfil" id="session">
+                <span class="nombre" id="sessionName"></span>
+                <span class="avatar" id="sessionAvatar" aria-hidden="true"></span>
+                <button type="button" class="salir" id="signOutBtn">Salir</button>
+            </div>
+        </header>
 
-    <footer class="footer">
-        <span>© <span id="year"></span> IEPROES · Centro Regional San Miguel</span>
-    </footer>
+        <main class="inicio">
+            <!-- ===== Inicio ===== -->
+            <section class="vista" id="vista-inicio" role="tabpanel" aria-labelledby="tab-inicio">
+                <div class="saludo">
+                    <svg class="pulso" viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="base"/><path class="luz" pathLength="1000"/><path class="luz dos" pathLength="1000"/>
+                    </svg>
+                    <small><span data-fecha></span></small>
+                    <h1><span data-saludo>Hola</span>, <span id="saludoNombre"></span>.</h1>
+                    <p id="sectionHint">¿Por dónde empezamos hoy?</p>
+                    <button type="button" class="vidrio buscar-hero" data-abrir-buscador aria-label="Buscar una app o una acción (Ctrl K)">
+                        <i class="fas fa-magnifying-glass"></i><span>Busca una app o una acción…</span><kbd>Ctrl K</kbd>
+                    </button>
+                </div>
+
+                <div class="rejilla">
+                    <section class="vidrio atajos-panel w4" id="atajosPanel" hidden>
+                        <div class="cabeza">
+                            <span class="etq">Atajos</span>
+                            <button type="button" data-abrir-buscador><i class="fas fa-magnifying-glass"></i> Más acciones</button>
+                        </div>
+                        <div class="rapidos" id="atajos"></div>
+                    </section>
+
+                    <div class="rejilla-apps" id="inicioApps"></div>
+
+                    <section class="vidrio pronto w4">
+                        <span class="etq">Próximamente</span>
+                        <div class="pronto-lista">
+                            <span><i class="fas fa-calendar-check"></i>Asistencias</span>
+                            <span><i class="fas fa-user-clock"></i>Diferidos</span>
+                            <span><i class="fas fa-clipboard-question"></i>Exámenes</span>
+                            <span><i class="fas fa-folder-open"></i>Documentos</span>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- ===== Apps ===== -->
+            <section class="vista" id="vista-apps" role="tabpanel" aria-labelledby="tab-apps" hidden>
+                <div class="titulo-vista">
+                    <h1>Tus apps</h1>
+                    <p id="appsResumen">Las apps de IEPROES.</p>
+                </div>
+                <div class="apps-grandes" id="appsGrid" aria-busy="true">
+                    <div class="vidrio app esqueleto"></div>
+                    <div class="vidrio app esqueleto"></div>
+                    <div class="vidrio app esqueleto"></div>
+                </div>
+            </section>
+
+            <!-- ===== Accesos (solo administradores) ===== -->
+            <section class="vista" id="vista-accesos" role="tabpanel" aria-labelledby="tab-accesos" hidden>
+                <div class="titulo-vista">
+                    <h1>Accesos</h1>
+                    <p>Quién es parte del personal y a qué apps entra. Los cambios se guardan al instante.</p>
+                </div>
+                <div class="vidrio tabla-wrap" id="adminPanel" hidden>
+                    <table class="people">
+                        <thead id="peopleHead"></thead>
+                        <tbody id="peopleBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Buscador: Ctrl K, el botón de la barra o el campo del saludo -->
+    <div class="velo" id="velo" hidden>
+        <div class="vidrio paleta" role="dialog" aria-modal="true" aria-label="Buscar">
+            <label class="campo-busqueda">
+                <i class="fas fa-magnifying-glass"></i>
+                <input id="q" type="text" autocomplete="off" placeholder="Busca una app o una acción…" aria-label="Buscar"
+                    role="combobox" aria-expanded="true" aria-controls="resultados" aria-autocomplete="list">
+                <kbd>Esc</kbd>
+            </label>
+            <ul class="resultados" id="resultados" role="listbox"></ul>
+            <div class="pie-paleta">
+                <span><kbd>↑</kbd><kbd>↓</kbd> moverse</span>
+                <span><kbd>Enter</kbd> abrir</span>
+                <span><kbd>Esc</kbd> cerrar</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <span id="year" hidden></span>
 
     <script src="js/config.js"></script>
     <script src="js/app.js"></script>
     <script src="js/accesos.js"></script>
+    <script src="js/aurora.js"></script>
 </body>
 </html>
