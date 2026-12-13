@@ -38,28 +38,60 @@ function textoError(err) {
     return m || 'No se pudo completar. Revisa tu conexión.';
 }
 
-// ---------- Catálogo ----------
+// ---------- Catálogo (presentación Aurora) ----------
+// El color de cada app sale de la paleta del portal (--app-<slug>) y, si no hay, del de la base.
+const colorApp = app => {
+    const slug = /^[a-z0-9-]+$/.test(app.slug || '') ? app.slug : 'x';
+    return `var(--app-${slug}, ${safeColor(app.color)})`;
+};
+// Atajos a secciones de una app: el registro abre la sección que dice el # de la dirección.
+const ATAJOS_APP = {
+    'registro-academico': [
+        ['Listas de firma', '#listas', 'fa-pen-nib'],
+        ['Asistencia mensual', '#asistencia', 'fa-calendar-days'],
+        ['Estudiantes', '#estudiantes', 'fa-user-graduate'],
+        ['Secciones', '#secciones', 'fa-users']
+    ]
+};
+
+function pildoraAcceso(app) {
+    const rol = Estado.accesos.get(app.slug);
+    return rol
+        ? `<span class="pildora ok"><i class="fas fa-check"></i> ${esc(ROLES_APP[rol] || rol)}</span>`
+        : '<span class="pildora"><i class="fas fa-lock"></i> Sin acceso</span>';
+}
+
+// Tarjeta grande (pestaña Apps)
 function tarjeta(app) {
-    const color = safeColor(app.color);
-    let badge = '';
-    if (Estado.user) {
-        const rol = Estado.accesos.get(app.slug);
-        badge = rol
-            ? `<span class="badge ok"><i class="fas fa-check"></i> Tienes acceso · ${esc(ROLES_APP[rol] || rol)}</span>`
-            : '<span class="badge"><i class="fas fa-lock"></i> Sin acceso</span>';
-    }
     return `
-        <a class="app-card" href="${esc(safeUrl(app.url))}" style="--app-color: ${color}">
-            <span class="app-icon"><i class="fas ${safeIcon(app.icon)}"></i></span>
-            <span class="app-text">
-                <span class="app-name">${esc(app.name)}</span>
-                <span class="app-desc">${esc(app.description)}</span>
-            </span>
-            <span class="app-foot">
-                ${badge}
-                <span class="app-open">Abrir <i class="fas fa-arrow-right"></i></span>
-            </span>
+        <a class="vidrio app" href="${esc(safeUrl(app.url))}" style="--c: ${colorApp(app)}">
+            <span class="orbe"><i class="fas ${safeIcon(app.icon)}"></i></span>
+            <h2>${esc(app.name)}</h2>
+            <p>${esc(app.description)}</p>
+            <div class="ir">${Estado.user ? pildoraAcceso(app) : '<span></span>'}<b>Abrir <i class="fas fa-arrow-right"></i></b></div>
         </a>`;
+}
+
+// Tarjeta de Inicio: con acceso primero; las demás, apagadas
+function tarjetaInicio(app) {
+    const conAcceso = Estado.accesos.has(app.slug);
+    return `
+        <a class="vidrio app${conAcceso ? '' : ' apagada'}" href="${esc(safeUrl(app.url))}" style="--c: ${colorApp(app)}">
+            <span class="flecha"><i class="fas fa-arrow-right"></i></span>
+            <span class="orbe"><i class="fas ${safeIcon(app.icon)}"></i></span>
+            <h3>${esc(app.name)}</h3>
+            <p>${esc(app.description)}</p>
+            ${pildoraAcceso(app)}
+        </a>`;
+}
+
+function atajosDisponibles() {
+    const lista = [];
+    Estado.apps.forEach(app => {
+        if (!Estado.accesos.has(app.slug) || !ATAJOS_APP[app.slug]) return;
+        ATAJOS_APP[app.slug].forEach(([t, h, i]) => lista.push({ t, s: app.name, i, url: safeUrl(app.url) + h, c: colorApp(app) }));
+    });
+    return lista;
 }
 
 function pintarApps() {
@@ -68,6 +100,34 @@ function pintarApps() {
         ? Estado.apps.map(tarjeta).join('')
         : '<p class="empty">No se pudo cargar la lista de apps. Recarga la página.</p>';
     grid.setAttribute('aria-busy', 'false');
+
+    // Portada sin sesión: enlaces simples a cada app
+    $('appsFuera').innerHTML = Estado.apps.map(app =>
+        `<a href="${esc(safeUrl(app.url))}" style="--c: ${colorApp(app)}"><i class="fas ${safeIcon(app.icon)}"></i>${esc(app.name)}</a>`).join('');
+
+    // Inicio: las apps a las que tienes acceso, luego las demás
+    const orden = Estado.apps.slice().sort((a, b) => Estado.accesos.has(b.slug) - Estado.accesos.has(a.slug));
+    let html = orden.map(tarjetaInicio).join('');
+    if (Estado.esAdmin) {
+        html += `<button type="button" class="vidrio app" data-ir="accesos" style="--c: var(--accesos)">
+            <span class="flecha"><i class="fas fa-arrow-right"></i></span>
+            <span class="orbe"><i class="fas fa-user-shield"></i></span>
+            <h3>Accesos</h3>
+            <p>Quién es parte del personal y a qué apps entra.</p>
+        </button>`;
+    }
+    $('inicioApps').innerHTML = html;
+
+    const atajos = atajosDisponibles();
+    $('atajos').innerHTML = atajos.map(a =>
+        `<a class="rapido" href="${esc(a.url)}" style="--c: ${a.c}"><i class="fas ${a.i}"></i>${esc(a.t)}</a>`).join('') +
+        (Estado.esAdmin ? '<button type="button" class="rapido" data-ir="accesos"><i class="fas fa-user-shield"></i>Accesos</button>' : '');
+    $('atajosPanel').hidden = !atajos.length && !Estado.esAdmin;
+
+    const n = Estado.accesos.size;
+    $('appsResumen').textContent = !Estado.user ? 'Las apps de IEPROES.'
+        : n ? `Tienes acceso a ${n} ${n === 1 ? 'app' : 'apps'} de IEPROES.`
+        : 'Todavía no tienes acceso a ninguna app.';
 }
 
 async function cargarApps() {
@@ -98,25 +158,31 @@ async function cargarUsuario(session) {
     Estado.esAdmin = activo && Estado.miembro.rol === 'admin';
 }
 
+const iniciales = nombre => String(nombre || '?').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean)
+    .slice(0, 2).map(p => p[0].toUpperCase()).join('') || '?';
+
 function pintarSesion() {
     const conSesion = !!Estado.user;
-    $('session').hidden = !conSesion;
+    document.body.dataset.estado = conSesion ? 'dentro' : 'fuera';
     $('authPanel').hidden = conSesion;
     $('loginForm').hidden = conSesion;
     $('passwordForm').hidden = true;
     if (conSesion) {
         $('sessionName').textContent = Estado.nombre;
+        $('sessionAvatar').textContent = iniciales(Estado.nombre);
+        $('saludoNombre').textContent = String(Estado.nombre).split(/[\s@]/)[0];
         const activo = Estado.miembro && Estado.miembro.activo;
         $('sectionHint').textContent = !activo
-            ? `Hola, ${Estado.nombre}. Tu cuenta todavía no tiene acceso a ninguna app; pídelo a un administrador.`
-            : `Hola, ${Estado.nombre}. Estas son las apps de IEPROES.`;
-    } else {
-        $('sectionHint').textContent = 'Inicia sesión para ver a qué apps tienes acceso.';
+            ? 'Tu cuenta todavía no tiene acceso a ninguna app; pídelo a un administrador.'
+            : '¿Por dónde empezamos hoy?';
     }
     $('adminPanel').hidden = !Estado.esAdmin;
+    $('tab-accesos').hidden = !Estado.esAdmin;
+    if (typeof Aurora !== 'undefined') Aurora.alCambiarSesion();
 }
 
 function pantallaContrasena() {
+    document.body.dataset.estado = 'fuera';
     $('authPanel').hidden = false;
     $('loginForm').hidden = true;
     $('passwordForm').hidden = false;
