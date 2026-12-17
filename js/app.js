@@ -54,6 +54,26 @@ const ATAJOS_APP = {
     ]
 };
 
+// Proyectos en preparación: se muestran después de las apps, sin enlace ni acceso.
+// Al arrancar uno, quítalo de aquí y agrega su fila en public.apps.
+const PROYECTOS = [
+    { name: 'Asistencias', icon: 'fa-calendar-check', description: 'Generar, reportar y controlar las nóminas de asistencia.' },
+    { name: 'Diferidos', icon: 'fa-user-clock', description: 'Reportar estudiantes diferidos.' },
+    { name: 'Exámenes', icon: 'fa-clipboard-question', description: 'Crear exámenes con plantillas y validadores.' },
+    { name: 'Documentos', icon: 'fa-folder-open', description: 'Imprimir nómina de diferidos, anexo 4 y retiro de materias.' }
+];
+
+// No es enlace ni botón: solo informa
+function tarjetaProyecto(p, titulo) {
+    return `
+        <article class="vidrio app proyecto">
+            <span class="orbe"><i class="fas ${safeIcon(p.icon)}"></i></span>
+            <${titulo}>${esc(p.name)}</${titulo}>
+            <p>${esc(p.description)}</p>
+            <span class="pildora"><i class="fas fa-screwdriver-wrench"></i> En preparación</span>
+        </article>`;
+}
+
 function pildoraAcceso(app) {
     const rol = Estado.accesos.get(app.slug);
     return rol
@@ -96,9 +116,10 @@ function atajosDisponibles() {
 
 function pintarApps() {
     const grid = $('appsGrid');
-    grid.innerHTML = Estado.apps.length
+    grid.innerHTML = (Estado.apps.length
         ? Estado.apps.map(tarjeta).join('')
-        : '<p class="empty">No se pudo cargar la lista de apps. Recarga la página.</p>';
+        : '<p class="empty">No se pudo cargar la lista de apps. Recarga la página.</p>') +
+        PROYECTOS.map(p => tarjetaProyecto(p, 'h2')).join('');
     grid.setAttribute('aria-busy', 'false');
 
     // Portada sin sesión: enlaces simples a cada app
@@ -117,6 +138,7 @@ function pintarApps() {
         </button>`;
     }
     $('inicioApps').innerHTML = html;
+    $('inicioProyectos').innerHTML = PROYECTOS.map(p => tarjetaProyecto(p, 'h3')).join('');
 
     const atajos = atajosDisponibles();
     $('atajos').innerHTML = atajos.map(a =>

@@ -160,9 +160,6 @@ button.app { text-align: left; cursor: pointer; font: inherit; }
 .dato { margin-top: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--c); }
 .caras { display: flex; margin-top: auto; }
 .caras .avatar { border: 2px solid var(--bg); margin-right: -6px; width: 36px; height: 36px; font-size: 12px; }
-.pronto { padding: 22px 24px; }
-.pronto-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.pronto-lista span { padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--borde); font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
 
 /* Vista Apps */
 .titulo-vista { padding: 56px 4px 26px; }
@@ -311,9 +308,13 @@ body[data-estado="cargando"] .solo-fuera, body[data-estado="cargando"] .solo-den
 .app.apagada:hover { opacity: 1; }
 .pildora { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
 .pildora.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+/* Proyectos en preparación: borde punteado y sin color, para que no parezcan pulsables */
+.app.proyecto { --c: var(--muted); border-style: dashed; box-shadow: none; cursor: default; }
+.app.proyecto::after { display: none; }
+.app.proyecto .orbe { background: transparent; border: 1px dashed var(--borde); color: var(--muted); box-shadow: none; }
+.app.proyecto .pildora { margin-top: auto; align-self: flex-start; }
 .rapido { color: inherit; }
 .rapido i { color: var(--c, var(--cian)); }
-.pronto-lista { grid-template-columns: repeat(4, 1fr); }
 .esqueleto { min-height: 230px; animation: latir 1.4s ease-in-out infinite; }
 @keyframes latir { 50% { opacity: .5; } }
 .empty { color: var(--muted); }
@@ -338,7 +339,6 @@ body[data-estado="cargando"] .solo-fuera, body[data-estado="cargando"] .solo-den
 .toast.error { background: #b3261e; color: #fff; }
 .toast.ok { background: #1d7a46; color: #fff; }
 
-@media (max-width: 960px) { .pronto-lista { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 680px) {
     /* Accesos: cada persona es una tarjeta (las celdas llevan data-label) */
     .tabla-wrap { overflow: visible; padding: 6px 14px; }
