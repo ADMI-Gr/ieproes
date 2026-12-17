@@ -70,7 +70,7 @@ function tarjetaProyecto(p, titulo) {
             <span class="orbe"><i class="fas ${safeIcon(p.icon)}"></i></span>
             <${titulo}>${esc(p.name)}</${titulo}>
             <p>${esc(p.description)}</p>
-            <span class="pildora"><i class="fas fa-screwdriver-wrench"></i> En preparación</span>
+            <span class="pildora"><i class="fas fa-screwdriver-wrench"></i> En Desarrollo</span>
         </article>`;
 }
 
