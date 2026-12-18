@@ -60,7 +60,8 @@ const PROYECTOS = [
     { name: 'Asistencias', icon: 'fa-calendar-check', description: 'Generar, reportar y controlar las nóminas de asistencia.' },
     { name: 'Diferidos', icon: 'fa-user-clock', description: 'Reportar estudiantes diferidos.' },
     { name: 'Exámenes', icon: 'fa-clipboard-question', description: 'Crear exámenes con plantillas y validadores.' },
-    { name: 'Documentos', icon: 'fa-folder-open', description: 'Imprimir nómina de diferidos, anexo 4 y retiro de materias.' }
+    { name: 'Documentos', icon: 'fa-folder-open', description: 'Imprimir nómina de diferidos, anexo 4 y retiro de materias.' },
+    { name: 'Guía de trámites', icon: 'fa-route', description: 'Los pasos de cada trámite, en orden y según tu caso.' }
 ];
 
 // No es enlace ni botón: solo informa
